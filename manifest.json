@@ -1,0 +1,22 @@
+{
+  "name": "JK Notifications",
+  "short_name": "JK Notify",
+  "description": "Relatorio Diario de Operacoes - JK Investiments",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#08090E",
+  "theme_color": "#08090E",
+  "orientation": "portrait",
+  "icons": [
+    {
+      "src": "icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
+}

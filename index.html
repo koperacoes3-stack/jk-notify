@@ -97,7 +97,8 @@ body{
 
 .htitle{font-size:10px;font-weight:700;color:var(--t3);text-transform:uppercase;letter-spacing:2px;margin:24px 0 12px 3px;display:flex;align-items:center;gap:8px}
 .htitle::after{content:'';flex:1;height:1px;background:linear-gradient(90deg,var(--glass-b),transparent)}
-.hitem{padding:12px 16px;margin-bottom:6px}
+.hitem{padding:12px 16px;margin-bottom:6px;cursor:pointer;-webkit-tap-highlight-color:transparent;transition:all .2s}
+.hitem:active{transform:scale(0.98);background:var(--glass-h)}
 .htop{display:flex;align-items:center;justify-content:space-between;margin-bottom:4px}
 .hbadge{font-size:8px;font-weight:800;letter-spacing:1px;text-transform:uppercase;padding:2px 8px;border-radius:100px}
 .hbadge.critico{color:var(--red);background:var(--red-g)}
@@ -105,6 +106,24 @@ body{
 .hbadge.bom{color:var(--grn);background:var(--grn-g)}
 .hdate{font-size:10px;color:var(--t3)}
 .hmetrics{font-size:11px;color:var(--t2);font-family:'SF Mono',Consolas,monospace}
+
+/* Expanded detail view */
+.detail-overlay{position:fixed;top:0;left:0;right:0;bottom:0;z-index:300;background:rgba(8,9,14,0.92);backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);display:none;overflow-y:auto;padding:var(--safe-top) 16px var(--safe-bottom)}
+.detail-overlay.show{display:block;animation:fadeIn .3s ease}
+@keyframes fadeIn{from{opacity:0}to{opacity:1}}
+.detail-header{display:flex;align-items:center;justify-content:space-between;padding:16px 0 20px}
+.detail-back{background:none;border:1px solid var(--glass-b);color:var(--t2);font-size:12px;padding:6px 16px;border-radius:20px;cursor:pointer;display:flex;align-items:center;gap:6px;-webkit-tap-highlight-color:transparent}
+.detail-back:active{background:var(--glass-h);transform:scale(0.95)}
+.detail-back svg{width:14px;height:14px}
+.detail-title{font-size:14px;font-weight:700;color:var(--t1)}
+.detail-card{padding:20px 18px;margin-bottom:12px}
+.detail-section{margin-bottom:16px}
+.detail-section-title{font-size:9px;font-weight:700;text-transform:uppercase;letter-spacing:1.5px;color:var(--t3);margin-bottom:10px}
+.detail-msg{font-size:12px;color:var(--t2);line-height:1.7;white-space:pre-wrap;word-break:break-word}
+.detail-desktop-note{display:flex;align-items:center;gap:10px;padding:14px 16px;border-radius:12px;background:rgba(96,165,250,0.08);border:1px solid rgba(96,165,250,0.15);margin-top:16px}
+.detail-desktop-note svg{width:20px;height:20px;min-width:20px;color:var(--blu)}
+.detail-desktop-note p{font-size:11px;color:var(--t2);line-height:1.5}
+.detail-desktop-note strong{color:var(--blu)}
 
 .empty{text-align:center;padding:60px 20px}
 .empty-icon{font-size:48px;margin-bottom:16px;opacity:0.6}
@@ -135,6 +154,14 @@ body{
 <body>
 <div class="bg-orbs"><div class="orb orb-1" id="orb1"></div><div class="orb orb-2"></div><div class="orb orb-3"></div></div>
 <div class="toast" id="toast"><div class="toast-title" id="toastTitle"></div><div class="toast-body" id="toastBody"></div></div>
+
+<div class="detail-overlay" id="detailOverlay">
+  <div class="detail-header">
+    <button class="detail-back" onclick="closeDetail()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 12H5M12 19l-7-7 7-7"/></svg> Voltar</button>
+    <div class="detail-title" id="detailTitle"></div>
+  </div>
+  <div id="detailContent"></div>
+</div>
 
 <div class="app">
   <div class="header">
@@ -204,19 +231,23 @@ function renderLatest(d) {
       return '<div class="bn"><div class="bndot '+(i===0?'urg':'alt')+'"></div><span>'+b+'</span></div>';
     }).join('') + '</div>';
   }
-  return '<div class="latest glass '+sc+' anim">'+
+  var idx = 0;
+  return '<div class="latest glass '+sc+' anim" onclick="openDetail('+idx+')" style="cursor:pointer">'+
     '<div class="ltop"><div class="badge '+sc+'">'+emoji+' '+d.status+'</div><div class="ldate">'+(d.date||'')+'</div></div>'+
     '<div class="ltitle">Relatorio Diario de Operacoes</div>'+
     '<div class="metrics">'+
       '<div class="mbox"><div class="mnum g">'+(d.completed||0)+'</div><div class="mlabel">Concluidas</div></div>'+
       '<div class="mbox"><div class="mnum y">'+(d.pending||0)+'</div><div class="mlabel">Pendentes</div></div>'+
       '<div class="mbox"><div class="mnum r">'+(d.alerts||0)+'</div><div class="mlabel">Alertas</div></div>'+
-    '</div>' + bns + '</div>';
+    '</div>' + bns +
+    '<div style="text-align:center;margin-top:14px;padding-top:12px;border-top:1px solid rgba(255,255,255,0.05)"><span style="font-size:11px;color:var(--blu);font-weight:600;display:flex;align-items:center;justify-content:center;gap:6px"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"/></svg> Ver Detalhes Completos</span></div>'+
+    '</div>';
 }
 
-function renderHist(d) {
+function renderHist(d, idx) {
   var sc = gc(d.status);
-  return '<div class="hitem glass"><div class="htop"><div class="hbadge '+sc+'">'+d.status+'</div><div class="hdate">'+(d.date||'')+'</div></div>'+
+  var realIdx = idx + 1; // +1 because index 0 is latest
+  return '<div class="hitem glass" onclick="openDetail('+realIdx+')"><div class="htop"><div class="hbadge '+sc+'">'+d.status+'</div><div class="hdate">'+(d.date||'')+'</div></div>'+
     '<div class="hmetrics">Concl:'+(d.completed||0)+' | Pend:'+(d.pending||0)+' | Alertas:'+(d.alerts||0)+'</div></div>';
 }
 
@@ -236,7 +267,7 @@ function updateUI() {
   else orb.style.background='#10B981';
   if (reports.length > 1) {
     hs.style.display = 'block';
-    hl.innerHTML = reports.slice(1, 10).map(renderHist).join('');
+    hl.innerHTML = reports.slice(1, 10).map(function(d, i) { return renderHist(d, i); }).join('');
   } else {
     hs.style.display = 'none';
   }
@@ -341,6 +372,57 @@ function manualRefresh() {
     })
     .catch(function() { setConnected('offline'); });
 }
+
+// Detail view functions
+function openDetail(idx) {
+  if (idx < 0 || idx >= reports.length) return;
+  var d = reports[idx];
+  var sc = gc(d.status);
+  var emoji = d.status==='CRITICO'?'\uD83D\uDD34':d.status==='MODERADO'?'\uD83D\uDFE1':'\uD83D\uDFE2';
+
+  document.getElementById('detailTitle').textContent = emoji + ' ' + (d.date || '');
+
+  var bnsHtml = '';
+  if (d.bottlenecks && d.bottlenecks.length > 0) {
+    bnsHtml = '<div class="detail-section"><div class="detail-section-title">Gargalos / Alertas</div><div class="bns">' +
+      d.bottlenecks.map(function(b, i) {
+        return '<div class="bn"><div class="bndot '+(i===0?'urg':'alt')+'"></div><span>'+b+'</span></div>';
+      }).join('') + '</div></div>';
+  }
+
+  var msgHtml = '';
+  if (d.message) {
+    msgHtml = '<div class="detail-section"><div class="detail-section-title">Mensagem Completa</div><div class="detail-msg">'+d.message.replace(/</g,'&lt;').replace(/>/g,'&gt;')+'</div></div>';
+  }
+
+  var html = '<div class="detail-card glass '+sc+' anim">' +
+    '<div class="ltop"><div class="badge '+sc+'">'+emoji+' '+d.status+'</div><div class="ldate">'+(d.date||'')+'</div></div>' +
+    '<div class="ltitle" style="margin-bottom:16px">Relatorio Diario de Operacoes</div>' +
+    '<div class="metrics" style="margin-bottom:16px">' +
+      '<div class="mbox"><div class="mnum g">'+(d.completed||0)+'</div><div class="mlabel">Concluidas</div></div>' +
+      '<div class="mbox"><div class="mnum y">'+(d.pending||0)+'</div><div class="mlabel">Pendentes</div></div>' +
+      '<div class="mbox"><div class="mnum r">'+(d.alerts||0)+'</div><div class="mlabel">Alertas</div></div>' +
+    '</div>' + bnsHtml + msgHtml + '</div>' +
+    '<div class="detail-desktop-note"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8M12 17v4"/></svg><p>Para ver o <strong>relatorio HTML completo</strong> com todos os detalhes, abra o <strong>JK Notifications</strong> no desktop e clique no card.</p></div>';
+
+  document.getElementById('detailContent').innerHTML = html;
+  document.getElementById('detailOverlay').classList.add('show');
+  document.body.style.overflow = 'hidden';
+
+  if (navigator.vibrate) navigator.vibrate(30);
+}
+
+function closeDetail() {
+  document.getElementById('detailOverlay').classList.remove('show');
+  document.body.style.overflow = '';
+}
+
+// Fechar detail com botao voltar do celular
+window.addEventListener('popstate', function() {
+  if (document.getElementById('detailOverlay').classList.contains('show')) {
+    closeDetail();
+  }
+});
 
 // Reconectar quando app volta ao foco
 document.addEventListener('visibilitychange', function() {

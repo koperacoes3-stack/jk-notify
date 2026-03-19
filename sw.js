@@ -1,4 +1,4 @@
-var CACHE_NAME = 'jk-notify-v3';
+var CACHE_NAME = 'jk-notify-v4';
 var ASSETS = [
   './',
   './index.html',
